@@ -1,0 +1,6 @@
+/* Brand CSS custom properties — keep in sync with Tailwind brand tokens. */
+:root {
+  --brand-ink: #111111;
+  --brand-ivory: #f5f3ee;
+  --brand-terracotta: #c96a3d;
+}
