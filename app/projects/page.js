@@ -1,43 +1,75 @@
+import Image from "next/image";
 import PageHero from "@/components/sections/PageHero";
+import BeforeAfter from "@/components/sections/BeforeAfter";
 import FinalCta from "@/components/sections/FinalCta";
-import ProjectsAnimated from "@/components/sections/ProjectsAnimated";
-import CinematicScene from "@/components/animations/CinematicScene";
-import { getPublishedProjects } from "@/lib/data/projects";
-import { createPageMetadata } from "@/lib/seo/metadata";
+import Container from "@/components/ui/Container";
+import Section from "@/components/ui/Section";
+import { getBeforeAfterCatalog, getProjectsCatalog } from "@/lib/cms/catalog";
+import { getPageContent } from "@/lib/cms/content";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata = createPageMetadata({
-  title: "Projects",
-  description:
-    "Selected residential and commercial painting projects across Toronto — interiors, exteriors, and refinished cabinetry.",
-  path: "/projects",
-});
+export const dynamic = "force-dynamic";
 
-export default function ProjectsPage() {
-  const projects = getPublishedProjects();
+function isLocalSrc(src) {
+  return typeof src === "string" && src.startsWith("/");
+}
+
+export async function generateMetadata() {
+  const page = await getPageContent("projects");
+  return pageMetadata({
+    title: page.seo?.title || page.hero?.title || "Recent Painting Work",
+    description:
+      page.seo?.description ||
+      page.hero?.description ||
+      "Selected interior, exterior, cabinet, and commercial painting projects in Toronto.",
+    path: "/projects",
+  });
+}
+
+export default async function ProjectsPage() {
+  const [page, projects, beforeAfter] = await Promise.all([
+    getPageContent("projects"),
+    getProjectsCatalog({ featuredOnly: false }),
+    getBeforeAfterCatalog(),
+  ]);
+  const hero = page.hero || {};
 
   return (
     <>
-      <PageHero
-        eyebrow="Projects"
-        title="Work that shows in the details."
-        description="Large photography, minimal commentary. Each project is defined by preparation, colour, and how the space feels when we leave."
-      />
-      <CinematicScene
-        ariaLabel="Projects cinematic"
-        variant="clipOpen"
-        height="300vh"
-        heightMobile="210vh"
-        veil={0.5}
-        imageSrc="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2000&q=80"
-        imageAlt="Featured residential finish"
-        lines={[
-          { text: "Details over decoration.", motion: "verticalToHorizontal" },
-          { text: "Prep you can see.", motion: "growShrink" },
-          { text: "Colour that settles in.", motion: "opacityPulse" },
-        ]}
-      />
-      <ProjectsAnimated projects={projects} />
-      <FinalCta />
+      <PageHero kicker={hero.kicker} title={hero.title} description={hero.description} />
+      <BeforeAfter content={page.intro} items={beforeAfter} />
+      <Section>
+        <Container className="grid gap-12 md:grid-cols-2">
+          {projects.map((project, index) => (
+            <article
+              key={project.slug}
+              data-reveal={index % 2 === 0 ? "left" : "right"}
+            >
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl">
+                {project.cover_image_url ? (
+                  <Image
+                    src={project.cover_image_url}
+                    alt={project.title}
+                    fill
+                    className="object-cover"
+                    sizes="(min-width: 768px) 50vw, 100vw"
+                    unoptimized={
+                      isLocalSrc(project.cover_image_url) ||
+                      !String(project.cover_image_url).includes("images.unsplash.com")
+                    }
+                  />
+                ) : null}
+              </div>
+              <p className="mt-4 text-xs uppercase tracking-[0.16em] text-navy/65">
+                {project.project_type} · {project.location}
+              </p>
+              <h2 className="mt-2 font-display text-3xl text-navy">{project.title}</h2>
+              <p className="mt-3 leading-relaxed">{project.description}</p>
+            </article>
+          ))}
+        </Container>
+      </Section>
+      <FinalCta content={page.finalCta} />
     </>
   );
 }

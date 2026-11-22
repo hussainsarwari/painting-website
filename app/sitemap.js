@@ -1,9 +1,17 @@
+import { getServicesCatalog } from "@/lib/cms/catalog";
+import { getMergedSiteConfig } from "@/lib/cms/content";
 import { siteConfig } from "@/lib/data/site";
-import { services } from "@/lib/data/services";
 
-export default function sitemap() {
-  const base = siteConfig.url;
-  const staticRoutes = [
+export const dynamic = "force-dynamic";
+
+export default async function sitemap() {
+  const [site, services] = await Promise.all([
+    getMergedSiteConfig(siteConfig),
+    getServicesCatalog(),
+  ]);
+  const lastModified = new Date();
+  const base = site.url || siteConfig.url;
+  const staticPaths = [
     "",
     "/services",
     "/projects",
@@ -12,14 +20,14 @@ export default function sitemap() {
     "/faq",
     "/contact",
     "/quote",
+    "/homeowners",
+    "/commercial",
   ];
 
-  const serviceRoutes = services.map((service) => `/services/${service.slug}`);
+  const servicePaths = services.map((service) => `/services/${service.slug}`);
 
-  return [...staticRoutes, ...serviceRoutes].map((path) => ({
+  return [...staticPaths, ...servicePaths].map((path) => ({
     url: `${base}${path}`,
-    lastModified: new Date(),
-    changeFrequency: path === "" || path === "/quote" ? "weekly" : "monthly",
-    priority: path === "" ? 1 : path === "/quote" ? 0.9 : 0.7,
+    lastModified,
   }));
 }

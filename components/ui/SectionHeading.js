@@ -1,35 +1,41 @@
+import { OutlineTriangle } from "@/components/ui/Geo";
 import { cn } from "@/lib/utils/cn";
 
 export default function SectionHeading({
-  eyebrow,
+  kicker,
   title,
   description,
   align = "left",
-  className,
-  dark = false,
+  invert = false,
 }) {
   return (
     <div
-      className={cn(
-        "max-w-prose",
-        align === "center" && "mx-auto text-center",
-        className
-      )}
+      data-reveal="up"
+      className={cn("max-w-2xl", align === "center" && "mx-auto text-center")}
     >
-      {eyebrow ? (
+      {kicker ? (
         <p
           className={cn(
-            "mb-4 text-xs font-medium uppercase tracking-[0.2em]",
-            dark ? "text-brand-ivory/50" : "text-brand-ink/45"
+            "mb-4 inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em]",
+            invert ? "text-white/55" : "text-navy/50",
+            align === "center" && "justify-center"
           )}
         >
-          {eyebrow}
+          <span
+            className={cn(
+              "inline-flex h-5 w-5 items-center justify-center rounded-full border",
+              invert ? "border-white/25" : "border-navy/20"
+            )}
+          >
+            <OutlineTriangle size={9} className="text-rust" />
+          </span>
+          {kicker}
         </p>
       ) : null}
       <h2
         className={cn(
-          "font-display text-[1.65rem] font-semibold leading-snug tracking-tightest text-balance sm:text-4xl lg:text-5xl",
-          dark ? "text-brand-ivory" : "text-brand-ink"
+          "font-display text-4xl font-medium leading-tight tracking-tight md:text-5xl",
+          invert ? "text-white" : "text-navy"
         )}
       >
         {title}
@@ -37,8 +43,9 @@ export default function SectionHeading({
       {description ? (
         <p
           className={cn(
-            "mt-5 text-base leading-relaxed sm:text-lg",
-            dark ? "text-brand-ivory/70" : "text-brand-ink/65"
+            "mt-5 max-w-xl text-base leading-relaxed md:text-lg",
+            invert ? "text-white/75" : "text-navy/70",
+            align === "center" && "mx-auto"
           )}
         >
           {description}

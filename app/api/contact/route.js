@@ -1,21 +1,54 @@
-import { NextResponse } from "next/server";
+import { isDatabaseConfigured } from "@/lib/db";
+import { saveContactMessage } from "@/lib/db/quotes";
+import { notifyNewLead } from "@/lib/notify";
+import {
+  isEmail,
+  isNonEmptyString,
+  isPhone,
+  jsonError,
+  jsonOk,
+} from "@/lib/utils/validate";
 
 export async function POST(request) {
+  let body;
   try {
-    const body = await request.json();
-    if (!body.name?.trim() || !body.email?.trim() || !body.message?.trim()) {
-      return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
-    }
+    body = await request.json();
+  } catch {
+    return jsonError("Invalid request.");
+  }
 
-    console.info("Contact message received:", {
-      name: body.name.trim(),
-      email: body.email.trim().toLowerCase(),
-      phone: body.phone?.trim() || null,
-      message: body.message.trim(),
+  const fullName = body.fullName?.trim();
+  const email = body.email?.trim();
+  const message = body.message?.trim();
+  const phone = body.phone?.trim() || "";
+
+  if (!isNonEmptyString(fullName, 120)) return jsonError("Please enter your name.");
+  if (!isEmail(email)) return jsonError("Please enter a valid email.");
+  if (phone && !isPhone(phone)) return jsonError("Please enter a valid phone number.");
+  if (!isNonEmptyString(message, 2000)) return jsonError("Please enter a message.");
+
+  try {
+    const result = await saveContactMessage({
+      fullName,
+      email,
+      phone,
+      subject: isNonEmptyString(body.subject, 160) ? body.subject.trim() : "",
+      message,
     });
 
-    return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json({ error: "Unable to send message." }, { status: 500 });
+    await notifyNewLead({
+      type: "contact",
+      summary: `New contact message from ${fullName}`,
+      payload: { fullName, email, phone, subject: body.subject, message },
+    });
+
+    return jsonOk({
+      id: result.id,
+      stored: result.persisted,
+      database: isDatabaseConfigured(),
+    });
+  } catch (error) {
+    console.error("Contact save failed:", error);
+    return jsonError("Unable to send your message. Please call us.", 500);
   }
 }

@@ -1,268 +1,101 @@
-# PROJECT RULES — Hassan Painting Co.
+# PROJECT RULES — Aria
 
-**This file is the single source of truth for design and engineering.**  
-Every developer or AI agent must read this document before modifying the project. All future changes must remain consistent with these rules.
+Read this file before changing the project. Future work must stay consistent with these rules.
 
----
-
-## 1. Project Overview
+## 1. Overview
 
 | Item | Detail |
 |------|--------|
-| Business | Residential & commercial painting services |
-| Market | Toronto, Ontario, Canada |
-| Goal | Generate painting service leads and quote requests while building a premium local brand |
-| Design goal | Minimal, elegant, modern, professional, human-designed |
+| Business | Home and property services (painting, repairs, small renovations) |
+| Market | Toronto, Ontario, Canada (GTA) |
+| Goal | Generate estimate requests with a premium local brand |
+| Design | Minimal, calm, scannable, conversion-focused |
+| Structure | Hero, trust, promise, services, 3-step process, areas, reviews, FAQ, estimate CTA |
 
-**Brand feeling:** Craftsmanship, trust, precision, cleanliness, professionalism, premium service, reliability.
+**Brand feeling:** Craft, trust, cleanliness, quiet confidence.
 
-**Visual reference:** Premium Toronto architectural / construction service sites — not generic small-business templates.
+Do not copy competitor copy, colours, logos, photos, or layout pixels.
 
----
-
-## 2. Technology Stack
+## 2. Stack (required)
 
 | Layer | Choice |
 |-------|--------|
-| Framework | Next.js (App Router) |
-| Language | JavaScript |
-| Styling | Tailwind CSS |
-| Database | PostgreSQL |
-| Animation | GSAP (+ ScrollTrigger) |
+| Framework | Next.js App Router |
+| Language | JavaScript (no TypeScript) |
+| UI | Ant Design + Tailwind CSS |
+| Animation | GSAP (scroll reveals / subtle entrances only) |
+| Database | MySQL (`mysql2`) |
 | Images | `next/image` |
 
----
+Do not add Motion, Lenis, Framer Motion, PostgreSQL, or a second UI kit.
 
-## 3. Design Philosophy
+## 3. Colour system
 
-- Less visual noise, stronger typography, better spacing, high-quality imagery, subtle motion.
-- Prefer typography, spacing, and photography over decorative UI.
-- Design every section as if it was manually art-directed.
-- Do not make every section visually identical — use intentional asymmetry and varied compositions.
-- Conversion-focused without looking like a SaaS template.
+Use only these brand colours. Map them through CSS/Tailwind tokens — do not scatter hex in components.
 
-**Style keywords:** Minimal, premium, editorial, architectural, professional, clean, human-designed.
+| Token | Hex | Usage |
+|-------|-----|--------|
+| `white` | `#FFFFFF` | Page background, light surfaces |
+| `navy` | `#0C2340` | Headings, nav, body (with opacity), dark sections |
+| `rust` | `#C45C26` | Primary CTA |
 
----
+- Never introduce generic Tailwind palette colours (`blue-500`, `gray-500`, etc.) in production UI.
+- Use tokens (`bg-white`, `text-navy`, `bg-rust`). Opacity of the three colours is allowed (`text-navy/65`, `border-navy/10`).
+- `rust` is the primary CTA colour.
+- Semantic form error colour from Ant Design is allowed for accessibility.
 
-## 4. Approved Color System
+## 4. Minimal design
 
-**Maximum of three brand colors. Never add a fourth without explicit approval.**
+- **White is the primary background** across public pages. Navy and rust are for type, lines, and CTAs — not full-page dark washes.
+- Hero: center orbital image with copy on both sides.
+- Outline dots / circles appear as recurring accents (gallery, orbit steps, section corners).
+- One primary action per view: **Get a free estimate**.
+- Plain language. No happy talk. Short paragraphs. Scannable headings.
+- Persistent floating header with logo, sections, phone, and estimate CTA.
+- Public site is not a SaaS dashboard. Admin UI may use Ant Design Table/Tag/Form.
 
-| Token | Name | Hex | Tailwind class prefix | Usage |
-|-------|------|-----|----------------------|--------|
-| `brand.ink` | Ink | `#111111` | `brand-ink` | Text, navigation, dark sections, primary buttons |
-| `brand.ivory` | Warm Ivory | `#F5F3EE` | `brand-ivory` | Main background, light sections, cards |
-| `brand.terracotta` | Terracotta | `#C96A3D` | `brand-terracotta` | Primary accent, CTA highlights, selected/active states |
+## 5. Ant Design
 
-### Color rules
+**Public site:** forms, Collapse/FAQ, Drawer (mobile nav), message feedback.  
+**Admin (`/admin/*`):** Table, Tag, Select, Form, message.  
+Theme through `ConfigProvider` (`lib/theme/antd.js`).
 
-- Never replace brand colors randomly.
-- Never introduce generic Tailwind palette colors (`blue-500`, `green-500`, `red-500`, `gray-500`, `purple-500`, etc.) into production UI.
-- Use brand tokens (`bg-brand-ink`, `text-brand-terracotta`) instead of hardcoded HEX values in components.
-- Opacity variations of the three approved colors are allowed for borders, overlays, and subtle hierarchy (e.g. `border-brand-ink/10`, `bg-brand-ink/5`).
-- Use terracotta sparingly — important CTAs and small highlights only. Do not flood the UI with accent color.
+## 6. Motion & geometry
 
----
+- Keep the site **simple and mostly static**. Prefer no scroll-driven or cinematic GSAP.
+- Geometry accents are **outline / stroke** rings, dashed orbits, and soft node dots (static).
+- **No 3D** transforms or pointer parallax.
+- No Motion/Framer. No page-transition libraries.
+- Hover color transitions on links/buttons are fine; avoid pin/scrub marquees and morphs.
 
-## 5. Typography Rules
+## 7. Content & SEO
 
-- Style: modern editorial sans-serif.
-- Maximum **two** font families:
-  - **Display:** Syne — headlines and brand moments
-  - **Body:** Source Sans 3 — body, UI, forms
-- Strong display hierarchy; large headlines with controlled line length.
-- Medium-sized body text; keep paragraphs readable.
-- Do not use excessive font weights (prefer regular, medium, semibold).
-- Use typography to create hierarchy instead of cards and decorations.
+- English UI. Toronto / GTA / Ontario.
+- Unique metadata per page. JSON-LD for LocalBusiness / FAQ where relevant.
+- Do not invent awards, years in business, fake reviews, or guarantees.
+- Quote and contact submissions go through API routes and MySQL.
 
----
-
-## 6. Spacing Rules
-
-- Use generous whitespace; keep content density low.
-- Use Tailwind spacing scale consistently (`4`, `6`, `8`, `12`, `16`, `24`, `32`).
-- Avoid arbitrary values unless visually necessary.
-- Let important sections breathe.
-
----
-
-## 7. Layout Rules
-
-- Consistent max content width via `Container` (`max-w-6xl` / editorial wide variants where needed).
-- Full-width sections strategically; large photography.
-- Asymmetrical layouts where appropriate.
-- Avoid placing every element inside a card.
-- Subtle, consistent border radius (`rounded-sm` / `rounded` only). Avoid excessive rounded UI.
-- Shadows sparingly.
-
----
-
-## 8. Component Rules
-
-- One responsibility per component.
-- Prefer reusable components; do not create duplicates.
-- Avoid giant page components — compose from sections.
-- Keep animation logic separate from business logic.
-- Keep database logic separate from UI.
-- Clear naming; no unnecessary abstractions.
-- Do not redesign existing components without checking this design system.
-
-**Folders:**
+## 8. Folders
 
 ```
-app/
-components/ui/
-components/layout/
-components/sections/
-components/forms/
-components/animations/
-lib/
-lib/animations/
-lib/utils/
-lib/data/
-lib/db/
-lib/seo/
-database/
-public/images/
-styles/
+app/  app/admin/  app/api/  app/api/admin/
+components/{ui,layout,sections,forms,admin}
+lib/{data,db,seo,theme,utils,auth}
+database/  styles/
 ```
 
----
+## 9. Admin
 
-## 9. Animation Rules
+- `/admin/*` is private. Env credentials + httpOnly signed session cookie.
+- Env: `ADMIN_EMAIL`, `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`), `SESSION_SECRET`.
+- No public registration. Quote statuses: `new`, `contacted`, `quoted`, `won`, `lost`, `archived`.
+- Contact statuses: `new`, `read`, `replied`, `archived`.
+- Database name defaults to `aria`. Create/apply with `npm run db:setup`.
 
-- Animation must feel intentional, premium, and subtle.
-- Do not animate everything. Do not animate simply because GSAP is available.
-- Prefer opacity, transform, clip-path, and reveal animations.
-- Short, natural durations. No bouncing, childish effects, or constant looping.
-- Respect `prefers-reduced-motion`.
-- Recommended: hero text reveal, image reveal, scroll-triggered section reveal, subtle image scale, nav entrance, gallery transitions, CTA reveal.
-- Implemented motion toolkit (`components/animations`):
-  - Cinematic language via shared `CinematicScene` (2D only): sticky scrub + image treatment + sequenced typography (scale / opacity / horizontal↔vertical)
-  - Variants: `fullBleed`, `clipOpen`, `wash` — same motion family, different structure
-  - Used across Home section bridges and Services / Projects / About / Areas / FAQ / Contact
-  - Hero remains the editorial → expand signature; Process / horizontal gallery keep their own scroll forms
-  - Smooth scroll via Lenis + ScrollTrigger sync
-  - No decorative 3D / perspective UI
-  - `Parallax` / image parallax scrub
-  - `TextReveal`, `StaggerReveal`, directional `Reveal`, `CtaReveal`
-- On mobile, pin/scrub sections fall back to stacked vertical reveals.
+## 10. Do not
 
----
-
-## 10. GSAP Rules
-
-- Use GSAP only inside client components when required.
-- Use `gsap.context()` for cleanup; clean up on unmount.
-- Use ScrollTrigger carefully; avoid memory leaks.
-- Keep animation code in `components/animations` or `lib/animations`.
-- Keep animations lightweight.
-
----
-
-## 11. Responsive Rules
-
-- Breakpoints: mobile, tablet, desktop, large desktop.
-- Design mobile intentionally — do not merely shrink desktop layouts.
-- Navigation must be redesigned for mobile (drawer / overlay).
-- Typography must scale appropriately.
-- Images must maintain correct aspect ratios.
-- Touch targets must be sufficiently large (min ~44px).
-
----
-
-## 12. Accessibility Rules
-
-- Semantic HTML and correct heading hierarchy.
-- Visible focus states using brand colors.
-- Sufficient contrast (ink on ivory, ivory on ink).
-- Form labels associated with inputs; clear error messaging.
-- Respect reduced motion preferences.
-- Interactive elements keyboard-accessible.
-
----
-
-## 13. SEO Rules
-
-- Next.js Metadata API with unique metadata per page.
-- Open Graph + canonical URLs.
-- `robots.txt` and `sitemap.xml`.
-- Semantic HTML.
-- Structured data: LocalBusiness, Service, FAQ where applicable.
-- Location-aware copy (Toronto, Ontario).
-
----
-
-## 14. Image Rules
-
-- Always use `next/image`.
-- Optimize and lazy-load non-critical images.
-- Prefer large editorial photography over decorative graphics.
-- Maintain aspect ratios; avoid layout shift (width/height or `fill` + sized parent).
-- Store local assets under `public/images/`.
-
----
-
-## 15. Coding Conventions
-
-- JavaScript (no TypeScript in this project).
-- App Router only.
-- Prefer Server Components; mark `"use client"` only when needed (forms, GSAP, mobile nav).
-- Server-ready data access in `lib/db` and `lib/data`.
-- Clear, descriptive file names matching component purpose.
-
----
-
-## 16. File Structure
-
-See Component Rules. Route map:
-
-| Route | Page |
-|-------|------|
-| `/` | Home |
-| `/services` | Services index |
-| `/services/residential-painting` | Residential |
-| `/services/commercial-painting` | Commercial |
-| `/services/interior-painting` | Interior |
-| `/services/exterior-painting` | Exterior |
-| `/projects` | Projects |
-| `/about` | About |
-| `/service-areas` | Service areas |
-| `/faq` | FAQ |
-| `/contact` | Contact |
-| `/quote` | Request a quote |
-
----
-
-## 17. Do Not-Do List
-
-- Never add a fourth brand color without explicit approval.
-- Never replace the brand colors randomly.
-- Never introduce generic Tailwind colors into production UI.
-- Never hardcode HEX when a brand token exists.
-- Do not redesign components without checking the design system.
-- Do not create duplicate components.
-- Do not add animations without a UX reason.
-- Do not use excessive rounded cards or card grids.
-- Do not use excessive shadows, glassmorphism, or huge gradients.
-- Do not create generic AI-looking sections or marketing fluff.
-- Do not use fake awards, certifications, reviews, years, statistics, or guarantees.
-- Do not overuse terracotta / CTAs.
-- Do not make every section animate.
-- Avoid template-like SaaS design, pill clusters, badge spam, and icon overload.
-
----
-
-## 18. Future Development Rules
-
-1. Read this file before any change.
-2. All new pages must visually belong to the same design system.
-3. Extend seed/schema data through `lib/data` and `database/schema.sql` — keep UI and DB concerns separate.
-4. Quote and contact submissions go through API routes with validation.
-5. If real company details become available, replace placeholders without changing the visual system.
-6. Update this document when the design system intentionally changes (colors, type, spacing, architecture).
-
----
-
-*Last aligned with the implemented design system. Treat deviations as bugs unless this document is updated first.*
+- Copy competitor website copy or assets.
+- Add a fourth brand colour without updating this file.
+- Use marketplace search UI or copy competitor layouts/assets.
+- Stamp filled triangles/dots as decoration; prefer animated outline orbits.
+- Mark `"use client"` unless the file needs state, Ant Design, or GSAP.

@@ -1,0 +1,28 @@
+---
+description: Aria core stack, palette, and minimal design
+alwaysApply: true
+---
+
+# Aria
+
+Toronto home and property services site. Read `PROJECT_RULES.md` before changing design or stack.
+
+## Stack
+
+Next.js App Router (JS), Tailwind, Ant Design, MySQL (`mysql2`). Keep motion minimal/static (no cinematic GSAP, no 3D, no Motion/Framer).
+
+## Colours (tokens only)
+
+- white `#FFFFFF` — background
+- navy `#0C2340` — headings, nav, dark sections, body (with opacity)
+- rust `#C45C26` — primary CTA
+
+No generic Tailwind palette colours. No extra brand colours.
+
+## Design
+
+White-first backgrounds. Geometry is **outline** rings/orbits/dot grids. Hero: centered orbital image with text on both sides. Include gallery + orbit-steps patterns (inspired, not cloned). Floating header. One primary CTA: Get a free estimate. Ant Design for forms, FAQ, drawers, messages, and `/admin` only.
+
+## Content
+
+English. Toronto / GTA. Do not copy competitor copy. Do not invent awards or fake stats.

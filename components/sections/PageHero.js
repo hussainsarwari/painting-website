@@ -1,133 +1,41 @@
-"use client";
-
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
 import Container from "@/components/ui/Container";
-import { prefersReducedMotion, registerGsap } from "@/lib/animations/motion";
-import { cn } from "@/lib/utils/cn";
+import { DotGrid, OutlineHalo, OutlineTriangle } from "@/components/ui/Geo";
 
-registerGsap();
-
-/**
- * Shared inner-page hero with 2D typography motion
- * (opacity, scale, clip) — not a home-hero clone.
- */
-export default function PageHero({
-  eyebrow,
-  title,
-  description,
-  align = "left",
-  className,
-}) {
-  const rootRef = useRef(null);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-
-    const eyebrowEl = root.querySelector("[data-ph-eyebrow]");
-    const titleEl = root.querySelector("[data-ph-title]");
-    const descEl = root.querySelector("[data-ph-desc]");
-    const ruleEl = root.querySelector("[data-ph-rule]");
-
-    if (prefersReducedMotion()) {
-      gsap.set([eyebrowEl, titleEl, descEl, ruleEl], {
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        clearProps: "clipPath",
-      });
-      return;
-    }
-
-    const ctx = gsap.context(() => {
-      if (ruleEl) gsap.set(ruleEl, { scaleX: 0, transformOrigin: "left center" });
-      if (eyebrowEl) gsap.set(eyebrowEl, { opacity: 0, y: 16 });
-      if (titleEl) {
-        gsap.set(titleEl, {
-          opacity: 0,
-          y: 36,
-          scale: 0.94,
-          clipPath: "inset(0 0 100% 0)",
-        });
-      }
-      if (descEl) gsap.set(descEl, { opacity: 0, y: 24 });
-
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-
-      if (eyebrowEl) {
-        tl.to(eyebrowEl, { opacity: 1, y: 0, duration: 0.55 }, 0.05);
-      }
-      if (titleEl) {
-        tl.to(
-          titleEl,
-          {
-            opacity: 1,
-            y: 0,
-            scale: 1,
-            clipPath: "inset(0 0 0% 0)",
-            duration: 0.95,
-          },
-          0.12
-        );
-        tl.to(titleEl, { scale: 1.02, duration: 0.35 }, 0.95);
-        tl.to(titleEl, { scale: 1, duration: 0.3 }, 1.25);
-      }
-      if (descEl) {
-        tl.to(descEl, { opacity: 1, y: 0, duration: 0.7 }, 0.55);
-      }
-      if (ruleEl) {
-        tl.to(ruleEl, { scaleX: 1, duration: 0.8 }, 0.45);
-      }
-    }, root);
-
-    return () => ctx.revert();
-  }, [title]);
-
+export default function PageHero({ kicker, title, description }) {
   return (
-    <section
-      ref={rootRef}
-      className={cn("border-b border-brand-ink/8 bg-brand-ivory", className)}
-    >
-      <Container className="pb-12 pt-[max(5.5rem,calc(env(safe-area-inset-top)+4rem))] sm:pb-14 sm:pt-20 md:pb-20 md:pt-24">
-        <div
-          className={cn(
-            "max-w-3xl",
-            align === "center" && "mx-auto text-center"
-          )}
-        >
-          {eyebrow ? (
-            <p
-              data-ph-eyebrow
-              className="mb-3 text-[0.7rem] font-medium uppercase tracking-[0.2em] text-brand-ink/45 sm:mb-4 sm:text-xs"
-            >
-              {eyebrow}
-            </p>
-          ) : null}
-          <h1
-            data-ph-title
-            className="font-display text-[2rem] font-semibold leading-[1.05] tracking-tightest text-balance sm:text-5xl lg:text-6xl"
+    <header className="relative overflow-hidden border-b border-navy/10 bg-white pb-16 pt-28 text-navy md:pb-24 md:pt-32">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-[0.28]"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle, rgba(12,35,64,0.22) 0.7px, transparent 0.8px)",
+          backgroundSize: "24px 24px",
+        }}
+      />
+      <OutlineHalo className="-right-[10%] top-[-20%] h-[28rem] w-[28rem]" />
+      <DotGrid className="pointer-events-none absolute bottom-10 right-10" cols={5} rows={4} />
+      <Container className="relative max-w-3xl">
+        {kicker ? (
+          <p
+            data-reveal="down"
+            className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-navy/50"
           >
-            {title}
-          </h1>
-          <div
-            data-ph-rule
-            className={cn(
-              "mt-5 h-px w-20 bg-brand-terracotta sm:mt-6 sm:w-24",
-              align === "center" && "mx-auto"
-            )}
-            aria-hidden
-          />
-          {description ? (
-            <p
-              data-ph-desc
-              className="mt-5 max-w-prose text-base leading-relaxed text-brand-ink/65 sm:mt-6 sm:text-lg"
-            >
-              {description}
-            </p>
-          ) : null}
-        </div>
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-navy/20">
+              <OutlineTriangle size={9} className="text-rust" />
+            </span>
+            {kicker}
+          </p>
+        ) : null}
+        <h1 data-reveal="up" className="mt-4 font-display text-4xl md:text-6xl">
+          {title}
+        </h1>
+        {description ? (
+          <p data-reveal="up" className="mt-6 max-w-2xl text-lg leading-relaxed text-navy/65">
+            {description}
+          </p>
+        ) : null}
       </Container>
-    </section>
+    </header>
   );
 }

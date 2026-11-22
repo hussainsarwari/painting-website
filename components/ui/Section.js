@@ -1,22 +1,19 @@
 import { cn } from "@/lib/utils/cn";
 
-export default function Section({
-  children,
-  className,
-  id,
-  dark = false,
-  as: Tag = "section",
-}) {
+export default function Section({ children, className, id, tone = "white", ...rest }) {
+  const tones = {
+    white: "bg-white text-navy/70",
+    muted: "bg-white text-navy/70",
+    navy: "bg-white text-navy/70",
+  };
+
   return (
-    <Tag
+    <section
       id={id}
-      className={cn(
-        "relative z-10 py-16 sm:py-20 md:py-28 lg:py-32",
-        dark ? "bg-brand-ink text-brand-ivory" : "bg-brand-ivory text-brand-ink",
-        className
-      )}
+      className={cn("py-20 md:py-28", tones[tone] || tones.white, className)}
+      {...rest}
     >
       {children}
-    </Tag>
+    </section>
   );
 }

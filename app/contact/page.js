@@ -1,44 +1,70 @@
+import ContactForm from "@/components/forms/ContactForm";
 import PageHero from "@/components/sections/PageHero";
-import ContactAnimated from "@/components/sections/ContactAnimated";
-import CinematicScene from "@/components/animations/CinematicScene";
-import Button from "@/components/ui/Button";
-import { createPageMetadata } from "@/lib/seo/metadata";
+import Container from "@/components/ui/Container";
+import Section from "@/components/ui/Section";
+import { getMergedSiteConfig, getPageContent } from "@/lib/cms/content";
+import { siteConfig as baseSite } from "@/lib/data/site";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata = createPageMetadata({
-  title: "Contact",
-  description:
-    "Contact Hassan Painting Co. in Toronto — call, email, or send a message about your painting project.",
-  path: "/contact",
-});
+export const dynamic = "force-dynamic";
 
-export default function ContactPage() {
+export async function generateMetadata() {
+  const page = await getPageContent("contact");
+  return pageMetadata({
+    title: page.seo?.title || page.hero?.title || "Contact",
+    description:
+      page.seo?.description ||
+      page.hero?.description ||
+      "Call, email, or write to Aria in Toronto. Hours, phone, and a contact form.",
+    path: "/contact",
+  });
+}
+
+export default async function ContactPage() {
+  const [page, site] = await Promise.all([
+    getPageContent("contact"),
+    getMergedSiteConfig(baseSite),
+  ]);
+  const hero = page.hero || {};
+  const aside = page.aside || {};
+
   return (
     <>
-      <PageHero
-        eyebrow="Contact"
-        title="Start a conversation."
-        description="Questions about timing, scope, or whether we cover your neighbourhood — reach out anytime."
-      />
-      <CinematicScene
-        ariaLabel="Contact cinematic"
-        variant="wash"
-        height="260vh"
-        heightMobile="190vh"
-        veil={0.55}
-        imageSrc="https://images.unsplash.com/photo-1560185127-6ed189bf02f4?auto=format&fit=crop&w=2000&q=80"
-        imageAlt="Bright interior awaiting a conversation about painting"
-        lines={[
-          { text: "Tell us about the space.", motion: "riseTighten" },
-          { text: "We’ll follow up clearly.", motion: "growShrink" },
-          { text: "Toronto painting, done right.", motion: "opacityPulse" },
-        ]}
-        footer={
-          <Button href="/quote" variant="accent" size="lg">
-            Or request a quote
-          </Button>
-        }
-      />
-      <ContactAnimated />
+      <PageHero kicker={hero.kicker} title={hero.title} description={hero.description} />
+      <Section>
+        <Container className="grid gap-16 lg:grid-cols-2">
+          <div data-reveal="left">
+            <h2 className="font-display text-3xl text-navy">{aside.title || "Studio hours"}</h2>
+            {aside.description ? (
+              <p className="mt-3 text-navy/70">{aside.description}</p>
+            ) : null}
+            <ul className="mt-6 max-w-sm space-y-2 text-sm">
+              {(site.hours || []).map((row) => (
+                <li key={row.day} className="flex justify-between gap-6 border-b border-navy/10 py-2">
+                  <span>{row.day}</span>
+                  <span className="text-navy">{row.hours}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-8 text-navy">
+              <a href={site.phoneHref}>{site.phone}</a>
+              <br />
+              <a href={`mailto:${site.email}`}>{site.email}</a>
+            </p>
+            <p className="mt-4 text-sm">
+              {[site.address?.street, site.address?.locality, site.address?.region]
+                .filter(Boolean)
+                .join(", ")}
+              <br />
+              Licensed and insured in Ontario
+            </p>
+          </div>
+          <div data-reveal="right">
+            <h2 className="mb-6 font-display text-3xl text-navy">Write to us</h2>
+            <ContactForm />
+          </div>
+        </Container>
+      </Section>
     </>
   );
 }

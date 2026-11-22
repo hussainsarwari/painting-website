@@ -1,96 +1,53 @@
--- Hassan Painting Co. — PostgreSQL schema
--- Apply with: psql $DATABASE_URL -f database/schema.sql
-
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-
-CREATE TABLE IF NOT EXISTS services (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  name TEXT NOT NULL,
-  slug TEXT NOT NULL UNIQUE,
-  description TEXT NOT NULL,
-  image_url TEXT,
-  is_active BOOLEAN NOT NULL DEFAULT TRUE,
-  sort_order INTEGER NOT NULL DEFAULT 0,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS projects (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  title TEXT NOT NULL,
-  slug TEXT NOT NULL UNIQUE,
-  description TEXT NOT NULL,
-  project_type TEXT NOT NULL,
-  location TEXT NOT NULL,
-  cover_image_url TEXT NOT NULL,
-  is_featured BOOLEAN NOT NULL DEFAULT FALSE,
-  is_published BOOLEAN NOT NULL DEFAULT TRUE,
-  completed_at DATE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS project_images (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  project_id UUID NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-  image_url TEXT NOT NULL,
-  caption TEXT,
-  sort_order INTEGER NOT NULL DEFAULT 0,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS testimonials (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  customer_name TEXT NOT NULL,
-  review TEXT NOT NULL,
-  rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
-  project_type TEXT,
-  is_featured BOOLEAN NOT NULL DEFAULT FALSE,
-  is_published BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+-- Aria — MySQL schema
+-- Prefer: npm run db:setup
+-- Or: mysql -u root -p aria < database/schema.sql
 
 CREATE TABLE IF NOT EXISTS quote_requests (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  full_name TEXT NOT NULL,
-  email TEXT NOT NULL,
-  phone TEXT NOT NULL,
-  property_type TEXT NOT NULL,
-  service_type TEXT NOT NULL,
-  property_address TEXT NOT NULL,
-  estimated_project_size TEXT,
-  preferred_start_date DATE,
+  id CHAR(36) PRIMARY KEY,
+  full_name VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  phone VARCHAR(40) NOT NULL,
+  property_type VARCHAR(80) NOT NULL,
+  service_type VARCHAR(80) NOT NULL,
+  property_address VARCHAR(255) NOT NULL,
+  estimated_project_size VARCHAR(80) DEFAULT NULL,
+  preferred_start_date DATE DEFAULT NULL,
   message TEXT,
-  status TEXT NOT NULL DEFAULT 'new',
-  source TEXT DEFAULT 'website',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  status VARCHAR(32) NOT NULL DEFAULT 'new',
+  admin_notes TEXT,
+  source VARCHAR(64) DEFAULT 'website',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS service_areas (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  name TEXT NOT NULL,
-  slug TEXT NOT NULL UNIQUE,
-  province TEXT NOT NULL DEFAULT 'Ontario',
-  description TEXT,
-  is_active BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id CHAR(36) PRIMARY KEY,
+  full_name VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  phone VARCHAR(40) DEFAULT NULL,
+  subject VARCHAR(160) DEFAULT NULL,
+  message TEXT NOT NULL,
+  status VARCHAR(32) NOT NULL DEFAULT 'new',
+  admin_notes TEXT,
+  source VARCHAR(64) DEFAULT 'website',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS faqs (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  question TEXT NOT NULL,
-  answer TEXT NOT NULL,
-  category TEXT,
-  sort_order INTEGER NOT NULL DEFAULT 0,
-  is_published BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+-- Indexes (ignore errors if they already exist on re-run)
+CREATE INDEX idx_quote_requests_status ON quote_requests (status, created_at);
+CREATE INDEX idx_contact_messages_status ON contact_messages (status, created_at);
+
+-- CMS: editable homepage / site copy + images (JSON payloads)
+CREATE TABLE IF NOT EXISTS site_content (
+  content_key VARCHAR(64) PRIMARY KEY,
+  payload JSON NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_projects_featured ON projects (is_featured, is_published);
-CREATE INDEX IF NOT EXISTS idx_services_active ON services (is_active, sort_order);
-CREATE INDEX IF NOT EXISTS idx_faqs_published ON faqs (is_published, sort_order);
-CREATE INDEX IF NOT EXISTS idx_quote_requests_status ON quote_requests (status, created_at DESC);
+-- Quote status values: new, contacted, quoted, won, lost, archived
+-- Contact status values: new, read, replied, archived
+
+-- If upgrading an existing database:
+-- ALTER TABLE quote_requests ADD COLUMN admin_notes TEXT;
+-- ALTER TABLE contact_messages ADD COLUMN admin_notes TEXT;

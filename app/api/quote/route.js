@@ -1,69 +1,73 @@
-import { NextResponse } from "next/server";
-import { createQuoteRequest } from "@/lib/db/quotes";
-
-function validate(body) {
-  const fieldErrors = {};
-  if (!body.full_name?.trim()) fieldErrors.full_name = "Please enter your name.";
-  if (!body.email?.trim()) fieldErrors.email = "Email is required.";
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email))
-    fieldErrors.email = "Enter a valid email address.";
-  if (!body.phone?.trim()) fieldErrors.phone = "Phone number is required.";
-  if (!body.property_type) fieldErrors.property_type = "Select a property type.";
-  if (!body.service_type) fieldErrors.service_type = "Select a service.";
-  if (!body.property_address?.trim())
-    fieldErrors.property_address = "Property address is required.";
-  return fieldErrors;
-}
+import { isDatabaseConfigured } from "@/lib/db";
+import { saveQuoteRequest } from "@/lib/db/quotes";
+import { notifyNewLead } from "@/lib/notify";
+import {
+  isEmail,
+  isNonEmptyString,
+  isPhone,
+  jsonError,
+  jsonOk,
+} from "@/lib/utils/validate";
 
 export async function POST(request) {
+  let body;
   try {
-    const body = await request.json();
-    const fieldErrors = validate(body);
+    body = await request.json();
+  } catch {
+    return jsonError("Invalid request.");
+  }
 
-    if (Object.keys(fieldErrors).length) {
-      return NextResponse.json(
-        { error: "Validation failed.", fieldErrors },
-        { status: 400 }
-      );
-    }
+  const fullName = body.fullName?.trim();
+  const email = body.email?.trim();
+  const phone = body.phone?.trim();
+  const propertyType = body.propertyType?.trim();
+  const serviceType = body.serviceType?.trim();
+  const propertyAddress = body.propertyAddress?.trim();
 
-    const payload = {
-      full_name: body.full_name.trim(),
-      email: body.email.trim().toLowerCase(),
-      phone: body.phone.trim(),
-      property_type: body.property_type,
-      service_type: body.service_type,
-      property_address: body.property_address.trim(),
-      estimated_project_size: body.estimated_project_size || "",
-      preferred_start_date: body.preferred_start_date || null,
-      message: body.message?.trim() || "",
-    };
+  if (!isNonEmptyString(fullName, 120)) return jsonError("Please enter your name.");
+  if (!isEmail(email)) return jsonError("Please enter a valid email.");
+  if (!isPhone(phone)) return jsonError("Please enter a valid phone number.");
+  if (!isNonEmptyString(propertyType, 80)) return jsonError("Select a property type.");
+  if (!isNonEmptyString(serviceType, 80)) return jsonError("Select a service.");
+  if (!isNonEmptyString(propertyAddress, 255)) return jsonError("Please enter the property address.");
 
-    let stored = false;
-    try {
-      const result = await createQuoteRequest(payload);
-      stored = Boolean(result?.rows?.length);
-    } catch (error) {
-      console.error("Quote DB insert skipped or failed:", error.message);
-    }
-
-    // Always accept the request in development without DATABASE_URL —
-    // structure is server-ready; persistence activates when Postgres is configured.
-    console.info("Quote request received:", {
-      ...payload,
-      persisted: stored,
+  try {
+    const result = await saveQuoteRequest({
+      fullName,
+      email,
+      phone,
+      propertyType,
+      serviceType,
+      propertyAddress,
+      estimatedProjectSize: isNonEmptyString(body.estimatedProjectSize, 80)
+        ? body.estimatedProjectSize.trim()
+        : "",
+      preferredStartDate: isNonEmptyString(body.preferredStartDate, 20)
+        ? body.preferredStartDate.trim()
+        : "",
+      message: isNonEmptyString(body.message, 2000) ? body.message.trim() : "",
     });
 
-    return NextResponse.json({
-      ok: true,
-      persisted: stored,
-      message: "Quote request received.",
+    await notifyNewLead({
+      type: "quote",
+      summary: `New quote request from ${fullName}`,
+      payload: {
+        fullName,
+        email,
+        phone,
+        propertyType,
+        serviceType,
+        propertyAddress,
+      },
+    });
+
+    return jsonOk({
+      id: result.id,
+      stored: result.persisted,
+      database: isDatabaseConfigured(),
     });
   } catch (error) {
-    console.error(error);
-    return NextResponse.json(
-      { error: "Unable to process quote request." },
-      { status: 500 }
-    );
+    console.error("Quote save failed:", error);
+    return jsonError("Unable to save your request. Please call us.", 500);
   }
 }

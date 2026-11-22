@@ -1,48 +1,34 @@
 import Container from "@/components/ui/Container";
 import Section from "@/components/ui/Section";
 import SectionHeading from "@/components/ui/SectionHeading";
-import StaggerReveal from "@/components/animations/StaggerReveal";
 import { getFeaturedTestimonials } from "@/lib/data/testimonials";
 
-export default function Testimonials({ items }) {
-  const list = items || getFeaturedTestimonials();
+export default function Testimonials({ content, items }) {
+  const list = Array.isArray(items) && items.length ? items : getFeaturedTestimonials();
+  const kicker = content?.kicker || "Reviews";
+  const title = content?.title || "What clients say";
+  const description = content?.description || "Notes from recent Toronto jobs.";
 
   return (
-    <Section>
+    <Section id="reviews">
       <Container>
-        <SectionHeading
-          className="mb-14 md:mb-20"
-          eyebrow="Client Notes"
-          title="What working together feels like."
-        />
-
-        <StaggerReveal
-          className="grid gap-12 lg:grid-cols-3 lg:gap-10"
-          stagger={0.14}
-          y={40}
-        >
+        <SectionHeading kicker={kicker} title={title} description={description} />
+        <div className="mt-12 grid gap-6 md:grid-cols-3">
           {list.map((item) => (
             <blockquote
-              key={item.id}
-              data-stagger
-              className="flex h-full flex-col border-l border-brand-terracotta/60 pl-6 opacity-0"
+              key={item.id || item.customer_name}
+              className="flex h-full flex-col border-t border-navy/15 pt-5"
             >
-              <p className="flex-1 text-lg leading-relaxed text-brand-ink/80">
-                “{item.review}”
+              <p className="text-xs uppercase tracking-[0.14em] text-navy/45">
+                {item.project_type}
+                <span className="mx-2 text-navy/25">·</span>
+                {item.location}
               </p>
-              <footer className="mt-8">
-                <cite className="not-italic font-medium text-brand-ink">
-                  {item.customer_name}
-                </cite>
-                {item.project_type ? (
-                  <p className="mt-1 text-sm text-brand-ink/45">
-                    {item.project_type}
-                  </p>
-                ) : null}
-              </footer>
+              <p className="mt-4 flex-1 leading-relaxed text-navy">“{item.review}”</p>
+              <footer className="mt-6 text-sm font-medium text-navy">{item.customer_name}</footer>
             </blockquote>
           ))}
-        </StaggerReveal>
+        </div>
       </Container>
     </Section>
   );

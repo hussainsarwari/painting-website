@@ -1,56 +1,62 @@
-import PageHero from "@/components/sections/PageHero";
+import { Suspense } from "react";
 import QuoteForm from "@/components/forms/QuoteForm";
+import PageHero from "@/components/sections/PageHero";
 import Container from "@/components/ui/Container";
 import Section from "@/components/ui/Section";
-import Reveal from "@/components/animations/Reveal";
-import { createPageMetadata } from "@/lib/seo/metadata";
-import { siteConfig } from "@/lib/data/site";
+import { getServicesCatalog } from "@/lib/cms/catalog";
+import { getMergedSiteConfig, getPageContent } from "@/lib/cms/content";
+import { siteConfig as baseSite } from "@/lib/data/site";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata = createPageMetadata({
-  title: "Request a Quote",
-  description:
-    "Request a free painting quote from Hassan Painting Co. — residential and commercial projects across Toronto.",
-  path: "/quote",
-});
+export const dynamic = "force-dynamic";
 
-export default function QuotePage() {
+export async function generateMetadata() {
+  const page = await getPageContent("quote");
+  return pageMetadata({
+    title: page.seo?.title || page.hero?.title || "Free Estimate",
+    description:
+      page.seo?.description ||
+      page.hero?.description ||
+      "Request a free, detailed estimate for painting, repairs, or a small renovation in Toronto.",
+    path: "/quote",
+  });
+}
+
+export default async function QuotePage() {
+  const [page, site, services] = await Promise.all([
+    getPageContent("quote"),
+    getMergedSiteConfig(baseSite),
+    getServicesCatalog(),
+  ]);
+  const hero = page.hero || {};
+  const aside = page.aside || {};
+
   return (
     <>
-      <PageHero
-        eyebrow="Quote"
-        title="Tell us about the project."
-        description="Share a few details. We’ll review your request and follow up to confirm scope — often with a site visit when an accurate estimate needs one."
-      />
-
-      <Section className="pt-8 md:pt-10 lg:pt-12">
-        <Container>
-          <div className="grid gap-14 lg:grid-cols-12 lg:gap-16">
-            <Reveal className="lg:col-span-4">
-              <div className="lg:sticky lg:top-28">
-                <h2 className="font-display text-2xl font-medium tracking-tight">
-                  What helps most
-                </h2>
-                <ul className="mt-6 space-y-4 text-brand-ink/65 leading-relaxed">
-                  <li>Property type and approximate size</li>
-                  <li>Interior, exterior, or both</li>
-                  <li>Preferred timing or hard deadlines</li>
-                  <li>Building access notes for condos</li>
-                </ul>
-                <p className="mt-10 text-sm text-brand-ink/45">
-                  Prefer to talk first? Call{" "}
-                  <a
-                    href={siteConfig.phoneHref}
-                    className="text-brand-ink underline-offset-2 hover:text-brand-terracotta hover:underline"
-                  >
-                    {siteConfig.phone}
-                  </a>
-                  .
-                </p>
-              </div>
-            </Reveal>
-            <Reveal className="lg:col-span-7 lg:col-start-6" delay={0.08}>
-              <QuoteForm />
-            </Reveal>
+      <PageHero kicker={hero.kicker} title={hero.title} description={hero.description} />
+      <Section>
+        <Container className="grid gap-16 lg:grid-cols-[1fr_1.2fr]">
+          <div data-reveal="left">
+            <h2 className="font-display text-3xl text-navy">{aside.title || "What we need"}</h2>
+            {aside.description ? (
+              <p className="mt-4 leading-relaxed text-navy/70">{aside.description}</p>
+            ) : null}
+            <ul className="mt-6 space-y-3 leading-relaxed">
+              <li>Property type and address</li>
+              <li>The service you need (painting, repair, or renovation)</li>
+              <li>Timing and any building-access notes</li>
+            </ul>
+            <p className="mt-8 text-sm">
+              Prefer the phone?{" "}
+              <a href={site.phoneHref} className="text-navy underline underline-offset-4">
+                {site.phone}
+              </a>
+            </p>
+          </div>
+          <div data-reveal="right">
+            <Suspense fallback={<p>Loading the estimate form…</p>}>
+              <QuoteForm services={services} />
+            </Suspense>
           </div>
         </Container>
       </Section>

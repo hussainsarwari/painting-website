@@ -1,13 +1,37 @@
+"use client";
+
+import { createContext, useContext } from "react";
+import { usePathname } from "next/navigation";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import SmoothScroll from "@/components/animations/SmoothScroll";
+import ScrollAnimations from "@/components/layout/ScrollAnimations";
+import { siteConfig as fallbackSite } from "@/lib/data/site";
 
-export default function SiteShell({ children }) {
+const SiteContext = createContext(fallbackSite);
+
+export function useSite() {
+  return useContext(SiteContext);
+}
+
+export default function SiteShell({ children, site }) {
+  const pathname = usePathname();
+  const isAdmin = pathname.startsWith("/admin");
+  const value = site || fallbackSite;
+
+  if (isAdmin) {
+    return <div className="admin-shell min-h-screen bg-white">{children}</div>;
+  }
+
   return (
-    <SmoothScroll>
-      <Header />
-      <main className="min-h-screen pt-16 md:pt-20">{children}</main>
-      <Footer />
-    </SmoothScroll>
+    <SiteContext.Provider value={value}>
+      <div className="flex min-h-screen flex-col">
+        <Header />
+        <main id="main-content" className="flex-1">
+          {children}
+        </main>
+        <Footer />
+        <ScrollAnimations />
+      </div>
+    </SiteContext.Provider>
   );
 }

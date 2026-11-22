@@ -1,94 +1,140 @@
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import PageHero from "@/components/sections/PageHero";
+import Process from "@/components/sections/Process";
+import FaqSection from "@/components/sections/FaqSection";
 import FinalCta from "@/components/sections/FinalCta";
 import Container from "@/components/ui/Container";
 import Section from "@/components/ui/Section";
 import Button from "@/components/ui/Button";
-import Reveal from "@/components/animations/Reveal";
-import { getServiceBySlug, services } from "@/lib/data/services";
-import { createPageMetadata } from "@/lib/seo/metadata";
-import { serviceJsonLd } from "@/lib/seo/jsonld";
+import {
+  getFaqsCatalog,
+  getServiceBySlugAsync,
+  getServicesCatalog,
+} from "@/lib/cms/catalog";
+import { getPageContent } from "@/lib/cms/content";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { serviceJsonLd, faqJsonLd } from "@/lib/seo/jsonld";
 
-export function generateStaticParams() {
+export const dynamic = "force-dynamic";
+
+function isLocalSrc(src) {
+  return typeof src === "string" && src.startsWith("/");
+}
+
+export async function generateStaticParams() {
+  const services = await getServicesCatalog();
   return services.map((service) => ({ slug: service.slug }));
 }
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const service = getServiceBySlug(slug);
-  if (!service) return {};
-  return createPageMetadata({
-    title: service.name,
+  const service = await getServiceBySlugAsync(slug);
+  if (!service) {
+    return pageMetadata({ title: "Service", path: "/services" });
+  }
+  return pageMetadata({
+    title: `${service.name} in Toronto`,
     description: service.description,
     path: `/services/${service.slug}`,
   });
 }
 
-export default async function ServiceDetailPage({ params }) {
+export default async function ServiceDetailPage({ params, searchParams }) {
   const { slug } = await params;
-  const service = getServiceBySlug(slug);
-  if (!service) notFound();
+  const query = await searchParams;
+  const audience = query.audience === "property" ? "property" : "homeowner";
+  const [service, faqs, home] = await Promise.all([
+    getServiceBySlugAsync(slug),
+    getFaqsCatalog(),
+    getPageContent("home"),
+  ]);
+  if (!service || service.is_active === false) {
+    notFound();
+  }
 
-  const jsonLd = serviceJsonLd(service);
+  const relatedFaqs = (service.relatedFaqIds || [])
+    .map((id) => faqs.find((f) => String(f.id) === String(id)))
+    .filter(Boolean);
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceJsonLd(service)) }}
       />
+      {relatedFaqs.length ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(relatedFaqs)) }}
+        />
+      ) : null}
       <PageHero
-        eyebrow="Service"
-        title={service.name}
+        kicker="Service"
+        title={`${service.name} in Toronto`}
         description={service.description}
       />
-
-      <Section className="pt-10 md:pt-14 lg:pt-16">
-        <Container>
-          <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
-            <Reveal className="relative aspect-[4/5] overflow-hidden lg:col-span-5">
+      <Section>
+        <Container className="grid items-start gap-12 lg:grid-cols-2">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl">
+            {service.image_url ? (
               <Image
                 src={service.image_url}
                 alt={service.name}
                 fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 40vw"
                 className="object-cover"
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                unoptimized={
+                  isLocalSrc(service.image_url) ||
+                  !String(service.image_url).includes("images.unsplash.com")
+                }
               />
-            </Reveal>
-
-            <div className="lg:col-span-6 lg:col-start-7">
-              <Reveal>
-                <p className="text-lg leading-relaxed text-brand-ink/70">
-                  {service.longDescription}
-                </p>
-                <ul className="mt-10 space-y-4 border-t border-brand-ink/10 pt-8">
-                  {service.highlights.map((item) => (
-                    <li
-                      key={item}
-                      className="flex gap-3 text-brand-ink/75 leading-relaxed"
-                    >
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 bg-brand-terracotta" />
-                      {item}
-                    </li>
+            ) : null}
+          </div>
+          <div>
+            <h2 className="font-display text-3xl text-navy">Scope</h2>
+            <p className="mt-4 leading-relaxed">{service.longDescription}</p>
+            <ul className="mt-8 space-y-3 text-navy">
+              {(service.highlights || []).map((item) => (
+                <li key={item} className="flex gap-3">
+                  <span className="mt-2 h-px w-5 shrink-0 bg-navy/30" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            {service.tasks?.length ? (
+              <>
+                <h3 className="mt-10 font-display text-2xl text-navy">Typical tasks</h3>
+                <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-navy">
+                  {service.tasks.map((task) => (
+                    <li key={task}>{task}</li>
                   ))}
                 </ul>
-                <div className="mt-10">
-                  <Button href="/quote" variant="accent" size="lg">
-                    Get a Free Quote
-                  </Button>
-                </div>
-              </Reveal>
+              </>
+            ) : null}
+            <div className="mt-10 flex flex-wrap gap-4">
+              <Button href={`/quote?service=${service.slug}&audience=${audience}`}>
+                Get a free estimate
+              </Button>
+              <Link
+                href="/services"
+                className="inline-flex min-h-11 items-center text-sm text-navy underline underline-offset-4"
+              >
+                All services
+              </Link>
             </div>
           </div>
         </Container>
       </Section>
-
-      <FinalCta
-        title={`Planning ${service.name.toLowerCase()}?`}
-        description="Share a few details about your property and timeline — we’ll follow up with next steps."
+      <Process content={home.process} />
+      <FaqSection
+        faqs={relatedFaqs.length ? relatedFaqs : faqs.slice(0, 4)}
+        kicker="FAQ"
+        title={`${service.name} questions`}
+        showAllLink
       />
+      <FinalCta content={home.finalCta} />
     </>
   );
 }

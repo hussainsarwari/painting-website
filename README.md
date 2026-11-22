@@ -1,37 +1,74 @@
-# Hassan Painting Co.
+# Aria
 
-Premium residential & commercial painting website for Toronto, Ontario.
+Minimal website for Toronto home and property services, plus a private admin dashboard for leads.
 
-## Getting started
+## Stack
+
+- Next.js (App Router)
+- Tailwind CSS + Ant Design
+- GSAP (subtle scroll / entrance motion)
+- MySQL
+
+## Setup
 
 ```bash
 npm install
+cp .env.example .env.local
+npm run db:setup
 npm run dev
+# Webpack is used because Turbopack/native SWC is unavailable on this Windows setup.
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-## Design system
+## MySQL
 
-Read **[PROJECT_RULES.md](./PROJECT_RULES.md)** before making changes. It is the single source of truth for colours, typography, layout, animation, and engineering conventions.
+Preferred (creates `aria`, applies schema + seed):
 
-Brand tokens (Tailwind):
+```bash
+npm run db:setup
+```
 
-- `brand-ink` — `#111111`
-- `brand-ivory` — `#F5F3EE`
-- `brand-terracotta` — `#C96A3D`
+Or manually:
 
-## Database
+```bash
+mysql -u root -p -e "CREATE DATABASE aria CHARACTER SET utf8mb4;"
+mysql -u root -p aria < database/schema.sql
+mysql -u root -p aria < database/seed.sql
+```
 
-PostgreSQL schema lives in `database/schema.sql`.
+Set `MYSQL_*` values in `.env.local` (`MYSQL_DATABASE=aria`). Without them, the public site still runs; quote and contact forms log submissions instead of storing them, and the admin lists stay empty.
 
-1. Create a database
-2. Copy `.env.example` to `.env.local` and set `DATABASE_URL`
-3. Apply the schema: `psql $DATABASE_URL -f database/schema.sql`
+If you already had tables without `admin_notes`, run:
 
-Without `DATABASE_URL`, the site still runs using seed data in `lib/data`. Quote API requests are accepted and logged; they persist when Postgres is connected.
+```sql
+ALTER TABLE quote_requests ADD COLUMN admin_notes TEXT;
+ALTER TABLE contact_messages ADD COLUMN admin_notes TEXT;
+```
 
-## Stack
+## Admin
 
-Next.js App Router · JavaScript · Tailwind CSS · GSAP · PostgreSQL
-"# painting-website" 
+Set in `.env.local`:
+
+- `ADMIN_EMAIL`
+- `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH` as SHA-256 hex)
+- `SESSION_SECRET` (long random string)
+
+Then open [http://localhost:3000/admin/login](http://localhost:3000/admin/login).
+
+There is no public registration. One operator account from env vars is enough.
+
+### Editable website content
+
+Open **Admin** after login. The sidebar lists every public page.
+
+- Click **Home** (or About, Areas, FAQ, …) to edit that page’s sections
+- Add / edit / delete items (trust rows, process steps, FAQ questions, images, copy)
+- **Site settings** for company name, phone, email, footer
+- **Quotes / Contacts** for leads
+
+Images can be uploaded or pasted as URLs. Content is stored in MySQL `site_content` and falls back to defaults if the DB is offline.
+
+## Design
+
+Colours, stack, and layout rules live in `PROJECT_RULES.md`.

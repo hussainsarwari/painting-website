@@ -1,41 +1,56 @@
-import Hero from "@/components/sections/Hero";
-import ServicesList from "@/components/sections/ServicesList";
-import ServicesCinematic from "@/components/sections/ServicesCinematic";
-import WhyChooseUs from "@/components/sections/WhyChooseUs";
-import Testimonials from "@/components/sections/Testimonials";
-import TestimonialsCinematic from "@/components/sections/TestimonialsCinematic";
-import ServiceAreasPreview from "@/components/sections/ServiceAreasPreview";
-import AreasCinematic from "@/components/sections/AreasCinematic";
-import HorizontalProjects from "@/components/animations/HorizontalProjects";
-import ProcessScroll from "@/components/animations/ProcessScroll";
-import CraftStory from "@/components/sections/CraftStory";
-import CtaReveal from "@/components/animations/CtaReveal";
-import { createPageMetadata } from "@/lib/seo/metadata";
-import { siteConfig } from "@/lib/data/site";
-import { getFeaturedProjects } from "@/lib/data/projects";
+import HomeSections from "@/components/sections/HomeSections";
+import {
+  getBeforeAfterCatalog,
+  getFaqsCatalog,
+  getNeighbourhoodsCatalog,
+  getProjectsCatalog,
+  getServicesCatalog,
+  getTestimonialsCatalog,
+} from "@/lib/cms/catalog";
+import { getPageContent } from "@/lib/cms/content";
+import { faqJsonLd } from "@/lib/seo/jsonld";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata = createPageMetadata({
-  description: siteConfig.description,
-  path: "/",
-});
+export const dynamic = "force-dynamic";
 
-export default function HomePage() {
-  const featured = getFeaturedProjects();
+export async function generateMetadata() {
+  const page = await getPageContent("home");
+  return pageMetadata({
+    title: page.seo?.title || "Home Services in Toronto and the GTA",
+    description:
+      page.seo?.description ||
+      "Painting, repairs, and small renovations for homeowners and property managers across Toronto and the GTA.",
+    path: "/",
+  });
+}
+
+export default async function HomePage() {
+  const [page, faqs, projects, testimonials, beforeAfter, neighbourhoods, services] =
+    await Promise.all([
+      getPageContent("home"),
+      getFaqsCatalog(),
+      getProjectsCatalog({ featuredOnly: true }),
+      getTestimonialsCatalog({ featuredOnly: true }),
+      getBeforeAfterCatalog(),
+      getNeighbourhoodsCatalog(),
+      getServicesCatalog(),
+    ]);
 
   return (
     <>
-      <Hero />
-      <ServicesCinematic />
-      <ServicesList limit={6} />
-      <CraftStory />
-      <HorizontalProjects projects={featured} />
-      <WhyChooseUs />
-      <ProcessScroll />
-      <TestimonialsCinematic />
-      <Testimonials />
-      <AreasCinematic />
-      <ServiceAreasPreview />
-      <CtaReveal />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(faqs)) }}
+      />
+      <HomeSections
+        page={page}
+        faqs={faqs}
+        projects={projects}
+        testimonials={testimonials}
+        beforeAfter={beforeAfter}
+        neighbourhoods={neighbourhoods}
+        services={services}
+      />
     </>
   );
 }

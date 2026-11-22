@@ -3,50 +3,55 @@ import { cn } from "@/lib/utils/cn";
 
 const variants = {
   primary:
-    "bg-brand-ink text-brand-ivory hover:bg-brand-ink/90 focus-visible:outline-brand-terracotta",
-  accent:
-    "bg-brand-terracotta text-brand-ivory hover:bg-brand-terracotta/90 focus-visible:outline-brand-ink",
+    "bg-rust text-white hover:bg-rust/90 border border-rust",
   secondary:
-    "bg-transparent text-brand-ink border border-brand-ink/20 hover:border-brand-ink/50 focus-visible:outline-brand-terracotta",
-  ghost:
-    "bg-transparent text-brand-ink hover:text-brand-terracotta focus-visible:outline-brand-terracotta",
-  inverse:
-    "bg-brand-ivory text-brand-ink hover:bg-brand-ivory/90 focus-visible:outline-brand-terracotta",
-};
-
-const sizes = {
-  sm: "min-h-11 px-4 py-2 text-sm",
-  md: "min-h-11 px-6 py-3 text-sm tracking-wide",
-  lg: "min-h-12 px-6 py-3.5 text-base tracking-wide sm:px-8 sm:py-4",
+    "bg-transparent text-navy border border-navy hover:bg-navy hover:text-white",
+  light: "bg-white text-navy hover:bg-white/90 border border-white",
+  ghost: "bg-transparent text-white border border-white/40 hover:bg-white hover:text-navy",
 };
 
 export default function Button({
   href,
   children,
-  variant = "primary",
-  size = "md",
   className,
+  variant = "primary",
   type = "button",
-  ...props
+  showMark = false,
 }) {
   const classes = cn(
-    "inline-flex items-center justify-center font-medium transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:pointer-events-none rounded-sm",
+    "inline-flex min-h-11 items-center justify-center gap-2 px-6 text-sm font-medium tracking-[0.04em] transition-colors",
     variants[variant],
-    sizes[size],
     className
   );
 
+  const content = (
+    <>
+      {showMark ? <span aria-hidden className="text-xs opacity-80">●</span> : null}
+      <span>{children}</span>
+    </>
+  );
+
   if (href) {
+    const external =
+      href.startsWith("tel:") || href.startsWith("mailto:") || href.startsWith("http");
+    if (external) {
+      return (
+        <a href={href} className={classes}>
+          {content}
+        </a>
+      );
+    }
+
     return (
-      <Link href={href} className={classes} {...props}>
-        {children}
+      <Link href={href} className={classes}>
+        {content}
       </Link>
     );
   }
 
   return (
-    <button type={type} className={classes} {...props}>
-      {children}
+    <button type={type} className={classes}>
+      {content}
     </button>
   );
 }
